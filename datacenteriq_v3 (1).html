@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataCenterIQ — Global Data Center Intelligence</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f7f8fa;--bg3:#f0f2f5;
+  --t1:#111218;--t2:#555b6e;--t3:#9099ab;
+  --bdr:rgba(0,0,0,0.08);--bdr2:rgba(0,0,0,0.14);
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-t:#0C447C;
+  --green:#1D9E75;--green-bg:#EAF3DE;--green-t:#3B6D11;
+  --red:#E24B4A;--red-bg:#FCEBEB;--red-t:#A32D2D;
+  --amber:#BA7517;--amber-bg:#FAEEDA;--amber-t:#854F0B;
+  --r:8px;--rl:12px;
+}
+[data-theme=dark]{
+  --bg:#13151a;--bg2:#1c1f27;--bg3:#22252f;
+  --t1:#e8eaf0;--t2:#9099ab;--t3:#555b6e;
+  --bdr:rgba(255,255,255,0.08);--bdr2:rgba(255,255,255,0.14);
+  --blue-bg:#0c1e33;--blue-t:#85B7EB;
+  --green-bg:#0d1f16;--green-t:#5DCAA5;
+  --red-bg:#1f0d0d;--red-t:#F09595;
+  --amber-bg:#1f1505;--amber-t:#EF9F27;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg3);color:var(--t1);font-size:13px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+/* TOPBAR */
+.topbar{background:var(--bg);border-bottom:0.5px solid var(--bdr2);padding:0 16px;display:flex;align-items:center;gap:0;height:50px;flex-shrink:0}
+.logo{font-size:15px;font-weight:600;color:var(--t1);display:flex;align-items:center;gap:8px;margin-right:20px;text-decoration:none}
+.logo-sq{width:26px;height:26px;background:var(--blue);border-radius:5px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.tabs{display:flex;height:100%}
+.tab{padding:0 13px;font-size:12px;font-weight:500;cursor:pointer;color:var(--t2);border:none;background:none;border-bottom:2px solid transparent;height:100%;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:color .15s}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.tab:hover:not(.on){color:var(--t1)}
+.tr{margin-left:auto;display:flex;align-items:center;gap:10px}
+.live{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--green-t);background:var(--green-bg);padding:3px 9px;border-radius:999px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.theme-btn{background:none;border:0.5px solid var(--bdr2);border-radius:var(--r);padding:5px 7px;cursor:pointer;color:var(--t2);font-size:13px}
+.theme-btn:hover{background:var(--bg2)}
+
+/* MAIN LAYOUT */
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;flex-shrink:0;background:var(--bg);border-right:0.5px solid var(--bdr);overflow-y:auto;display:flex;flex-direction:column}
+.sb{padding:11px;border-bottom:0.5px solid var(--bdr)}
+.sbl{font-size:10px;font-weight:500;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.fi{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--t2);transition:background .1s}
+.fi:hover{background:var(--bg2)}
+.fi.on{background:var(--blue-bg);color:var(--blue-t);font-weight:500}
+.fid{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.fic{margin-left:auto;font-size:10px;opacity:.5}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sc{background:var(--bg2);border-radius:var(--r);padding:8px}
+.sv{font-size:15px;font-weight:500;color:var(--t1);line-height:1.1}
+.sl{font-size:10px;color:var(--t2);margin-top:2px}
+
+/* CONTENT AREA */
+.content{flex:1;display:flex;overflow:hidden}
+
+/* MAP VIEW */
+.map-wrap{flex:1;position:relative;overflow:hidden;background:#c8ddf0}
+[data-theme=dark] .map-wrap{background:#0d1e2e}
+.map-svg{width:100%;height:100%;display:block}
+.land{fill:#dae8f5;stroke:#b8d0e8;stroke-width:0.5}
+[data-theme=dark] .land{fill:#1a2d3f;stroke:#243d52}
+.dc-marker{cursor:pointer}
+
+/* TOOLTIP */
+.mtt{position:absolute;background:var(--bg);border:0.5px solid var(--bdr2);border-radius:var(--rl);padding:10px 13px;font-size:12px;pointer-events:none;min-width:190px;display:none;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,0.12)}
+.mtt.show{display:block}
+.tt-name{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:6px}
+.tt-row{display:flex;justify-content:space-between;gap:12px;padding:2px 0;font-size:11px}
+.tt-k{color:var(--t2)}.tt-v{font-weight:500;color:var(--t1)}
+
+/* MAP LEGEND + HINT */
+.map-legend{position:absolute;bottom:12px;left:12px;background:var(--bg);border:0.5px solid var(--bdr);border-radius:var(--r);padding:9px 11px;font-size:11px}
+.leg-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;color:var(--t2)}
+.leg-row:last-child{margin:0}
+.map-hint{position:absolute;bottom:12px;right:12px;background:var(--bg);border:0.5px solid var(--bdr);border-radius:var(--r);padding:5px 9px;font-size:11px;color:var(--t2);display:flex;align-items:center;gap:5px}
+
+/* DETAIL PANEL (slides in from right of map) */
+.detail-panel{width:0;flex-shrink:0;background:var(--bg);border-left:0.5px solid var(--bdr);overflow:hidden;transition:width .2s ease;display:flex;flex-direction:column}
+.detail-panel.open{width:310px;overflow-y:auto}
+.dp-header{padding:12px 14px;border-bottom:0.5px solid var(--bdr);display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0;position:sticky;top:0;background:var(--bg);z-index:5}
+.dp-title{font-size:13px;font-weight:600;color:var(--t1)}
+.dp-sub{font-size:11px;color:var(--t2);margin-top:2px}
+.dp-close{background:none;border:none;cursor:pointer;color:var(--t3);font-size:15px;line-height:1;padding:2px}
+.dp-close:hover{color:var(--t1)}
+.dp-body{padding:12px 14px}
+
+/* SHARED SECTION STYLE */
+.sec{background:var(--bg);border-radius:var(--rl);border:0.5px solid var(--bdr);overflow:hidden;margin-bottom:10px}
+.sec-h{padding:8px 12px;border-bottom:0.5px solid var(--bdr);display:flex;align-items:center;gap:6px;font-size:10px;font-weight:500;color:var(--t2);text-transform:uppercase;letter-spacing:.07em}
+.sec-b{padding:10px 12px}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:0.5px solid var(--bdr);font-size:11px}
+.mrow:last-child{border:none}
+.mk{color:var(--t2);display:flex;align-items:center;gap:4px}
+.mv{font-weight:500;color:var(--t1);text-align:right;max-width:58%;font-size:11px}
+
+/* VALUATION CARDS */
+.val-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.val-card{background:var(--bg2);border-radius:var(--r);padding:8px}
+.val-v{font-size:16px;font-weight:500;color:var(--t1);line-height:1.1}
+.val-l{font-size:10px;color:var(--t2);margin-top:1px}
+.val-d{font-size:10px;color:var(--t3);margin-top:2px}
+
+/* SCORE RING */
+.score-wrap{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.score-ring{position:relative;width:60px;height:60px;flex-shrink:0}
+.score-ring svg{position:absolute;top:0;left:0}
+.score-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500}
+.sb-row{display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px}
+.sb-lbl{width:90px;color:var(--t2);flex-shrink:0}
+.sb-bw{flex:1;background:var(--bg2);border-radius:999px;height:4px}
+.sb-bf{height:4px;border-radius:999px;background:var(--blue)}
+.sb-val{width:26px;text-align:right;font-weight:500;color:var(--t1)}
+
+/* ENERGY */
+.e-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.e-card{background:var(--bg2);border-radius:var(--r);padding:8px}
+.e-v{font-size:13px;font-weight:500;color:var(--t1)}
+.e-l{font-size:10px;color:var(--t2);margin-top:1px}
+.e-pill{font-size:10px;padding:1px 6px;border-radius:999px;margin-top:4px;display:inline-block;font-weight:500}
+
+/* IRR BAR */
+.irr-hd{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px}
+.irr-bg{background:var(--bg2);border-radius:999px;height:5px}
+.irr-fill{height:5px;border-radius:999px}
+
+/* SPV BOX */
+.spv-box{border-radius:var(--r);padding:9px;margin-top:6px;border:0.5px solid var(--bdr)}
+.spv-name{font-size:11px;font-weight:600;margin-bottom:6px}
+
+/* SCENARIO */
+.sc-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px}
+.sc-lbl{width:130px;color:var(--t2);flex-shrink:0;line-height:1.3}
+.sc-range{flex:1;accent-color:var(--blue)}
+.sc-val{width:44px;text-align:right;font-weight:500;color:var(--t1)}
+.sc-outs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.sc-out{background:var(--bg2);border-radius:var(--r);padding:7px}
+.sc-ov{font-size:13px;font-weight:500;color:var(--t1)}
+.sc-ol{font-size:10px;color:var(--t2);margin-top:1px}
+.sc-od{font-size:10px;margin-top:2px;font-weight:500}
+
+/* CAPEX BARS */
+.cx-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:11px}
+.cx-lbl{width:80px;color:var(--t2);flex-shrink:0}
+.cx-bw{flex:1;background:var(--bg2);border-radius:999px;height:5px}
+.cx-bf{height:5px;border-radius:999px}
+.cx-val{width:32px;text-align:right;font-weight:500;color:var(--t1)}
+
+/* CTA BTN */
+.cta{display:block;width:100%;padding:8px;margin-top:10px;border-radius:var(--r);border:0.5px solid var(--bdr2);background:none;font-size:12px;font-weight:500;cursor:pointer;color:var(--blue);text-align:center;transition:background .1s}
+.cta:hover{background:var(--blue-bg)}
+.cta.prim{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cta.prim:hover{opacity:.9}
+
+/* PILL */
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:999px;font-weight:500}
+
+/* COMPARE VIEW */
+.cmp-wrap{flex:1;overflow-y:auto;padding:16px;background:var(--bg3)}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:12px}
+.cmp-card{background:var(--bg);border:0.5px solid var(--bdr);border-radius:var(--rl);padding:11px;cursor:pointer;transition:border-color .15s}
+.cmp-card:hover{border-color:var(--bdr2)}
+.cmp-card.sel{border-color:var(--blue);border-width:1.5px}
+.cmp-table{width:100%;border-collapse:collapse;font-size:11px}
+.cmp-table th{padding:7px 9px;background:var(--bg2);color:var(--t2);text-align:left;font-weight:500;border-bottom:0.5px solid var(--bdr)}
+.cmp-table td{padding:6px 9px;border-bottom:0.5px solid var(--bdr);color:var(--t1)}
+.cmp-table tr:last-child td{border:none}
+td.best{color:#3B6D11;font-weight:500}
+td.worst{color:#A32D2D}
+
+/* SPV VIEW */
+.spv-wrap{flex:1;overflow-y:auto;padding:16px;background:var(--bg3)}
+
+/* ASSET LIST VIEW */
+.alist-wrap{flex:1;display:flex;overflow:hidden}
+.alist-col{width:280px;flex-shrink:0;background:var(--bg);border-right:0.5px solid var(--bdr);overflow-y:auto}
+.alist-hdr{padding:9px 11px;border-bottom:0.5px solid var(--bdr);display:flex;align-items:center;gap:6px;flex-shrink:0}
+.a-search{flex:1;background:var(--bg2);border:0.5px solid var(--bdr);border-radius:var(--r);padding:5px 8px;font-size:12px;color:var(--t1);outline:none}
+.a-sort{font-size:11px;background:var(--bg2);border:0.5px solid var(--bdr);border-radius:var(--r);padding:5px 7px;cursor:pointer;outline:none;color:var(--t1)}
+.a-row{padding:9px 11px;border-bottom:0.5px solid var(--bdr);cursor:pointer;transition:background .1s}
+.a-row:hover{background:var(--bg2)}
+.a-row.sel{background:var(--blue-bg)}
+.a-name{font-size:12px;font-weight:500;color:var(--t1)}
+.a-sub{font-size:11px;color:var(--t2);margin-top:1px}
+.a-mets{display:flex;gap:8px;margin-top:4px;font-size:11px;color:var(--t2)}
+.detail-full{flex:1;overflow-y:auto;background:var(--bg3)}
+.d-hdr{background:var(--bg);border-bottom:0.5px solid var(--bdr);padding:12px 16px;display:flex;justify-content:space-between;align-items:flex-start;position:sticky;top:0;z-index:5}
+.d-body{padding:14px 16px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-sq"><i class="ti ti-building-skyscraper" aria-hidden="true"></i></div>
+    DataCenterIQ
+  </div>
+  <div class="tabs">
+    <button class="tab on" onclick="goTab('map',this)"><i class="ti ti-map-2" aria-hidden="true"></i> Map</button>
+    <button class="tab" onclick="goTab('assets',this)"><i class="ti ti-list-details" aria-hidden="true"></i> Assets</button>
+    <button class="tab" onclick="goTab('compare',this)"><i class="ti ti-layout-columns" aria-hidden="true"></i> Compare</button>
+    <button class="tab" onclick="goTab('spv',this)"><i class="ti ti-shield-lock" aria-hidden="true"></i> SPV Monitor</button>
+  </div>
+  <div class="tr">
+    <span class="live"><span class="dot"></span>Live</span>
+    <span style="font-size:11px;color:var(--t3)">847 assets · 143 SPVs</span>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle dark mode"><i class="ti ti-moon-stars" id="theme-icon" aria-hidden="true"></i></button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- SIDEBAR always visible -->
+  <aside class="sidebar">
+    <div class="sb">
+      <div class="sbl">Region</div>
+      <div class="fi on" onclick="filterR('all',this)"><div class="fid" style="background:#888"></div>All<span class="fic">847</span></div>
+      <div class="fi" onclick="filterR('na',this)"><div class="fid" style="background:#185FA5"></div>North America<span class="fic">312</span></div>
+      <div class="fi" onclick="filterR('eu',this)"><div class="fid" style="background:#1D9E75"></div>Europe<span class="fic">218</span></div>
+      <div class="fi" onclick="filterR('apac',this)"><div class="fid" style="background:#D85A30"></div>Asia-Pacific<span class="fic">247</span></div>
+      <div class="fi" onclick="filterR('mea',this)"><div class="fid" style="background:#BA7517"></div>Middle East<span class="fic">70</span></div>
+    </div>
+    <div class="sb">
+      <div class="sbl">Global snapshot</div>
+      <div class="sg">
+        <div class="sc"><div class="sv">2.4 TW</div><div class="sl">Capacity</div></div>
+        <div class="sc"><div class="sv">$847B</div><div class="sl">Asset value</div></div>
+        <div class="sc"><div class="sv">$2.1T</div><div class="sl">Total debt</div></div>
+        <div class="sc"><div class="sv">143</div><div class="sl">Active SPVs</div></div>
+      </div>
+    </div>
+    <div class="sb">
+      <div class="sbl">Risk alerts</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="background:var(--red-bg);border-radius:var(--r);padding:7px;font-size:11px;color:var(--red-t)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> 3 SPVs refi &lt;90d · $4.2B</div>
+        <div style="background:var(--amber-bg);border-radius:var(--r);padding:7px;font-size:11px;color:var(--amber-t)"><i class="ti ti-bolt" aria-hidden="true"></i> Energy spike DE/PL +18%</div>
+        <div style="background:var(--green-bg);border-radius:var(--r);padding:7px;font-size:11px;color:var(--green-t)"><i class="ti ti-trending-up" aria-hidden="true"></i> MY 840MW online Q3 2026</div>
+      </div>
+    </div>
+    <div class="sb" style="flex:1">
+      <div class="sbl">IRR ranking</div>
+      <div id="irr-rank"></div>
+    </div>
+  </aside>
+
+  <!-- MAP TAB -->
+  <div id="tab-map" class="content">
+    <div class="map-wrap" id="map-wrap">
+      <svg class="map-svg" viewBox="0 0 900 540" xmlns="http://www.w3.org/2000/svg">
+        <rect width="900" height="540" fill="inherit"/>
+        <path class="land" d="M60 52 L105 46 L155 48 L205 54 L232 74 L240 100 L235 128 L220 152 L205 172 L185 192 L162 206 L140 210 L118 202 L95 188 L75 165 L58 142 L48 115 L46 88 L52 68Z"/>
+        <path class="land" d="M152 215 L183 210 L205 232 L215 262 L218 298 L208 332 L192 360 L170 380 L148 384 L126 372 L110 348 L106 315 L110 280 L122 254 L138 235Z"/>
+        <path class="land" d="M232 26 L272 20 L292 34 L287 58 L262 70 L236 62 L224 46Z"/>
+        <path class="land" d="M396 40 L442 36 L472 48 L488 68 L484 90 L466 104 L442 110 L416 106 L396 90 L386 70 L388 52Z"/>
+        <path class="land" d="M375 46 L392 42 L400 54 L396 67 L380 70 L370 60 L373 50Z"/>
+        <path class="land" d="M438 20 L466 16 L476 33 L468 50 L447 53 L433 40Z"/>
+        <path class="land" d="M406 122 L464 116 L494 140 L504 184 L508 232 L498 282 L476 328 L446 358 L416 362 L388 342 L370 302 L366 258 L372 213 L384 168 L395 143Z"/>
+        <path class="land" d="M492 33 L682 26 L732 47 L757 80 L760 114 L738 144 L702 160 L662 166 L620 158 L578 146 L540 136 L510 118 L496 93 L490 63Z"/>
+        <path class="land" d="M596 148 L638 143 L658 167 L660 198 L648 228 L624 246 L604 240 L586 218 L580 190 L588 166Z"/>
+        <path class="land" d="M658 166 L700 160 L720 178 L722 203 L707 220 L684 222 L663 208 L656 188Z"/>
+        <ellipse class="land" cx="750" cy="116" rx="22" ry="31"/>
+        <path class="land" d="M676 296 L775 291 L812 320 L817 366 L795 403 L754 420 L713 412 L682 385 L666 350 L666 320Z"/>
+        <ellipse class="land" cx="834" cy="408" rx="12" ry="21"/>
+        <path class="land" d="M506 125 L560 120 L582 136 L584 160 L566 173 L533 170 L508 153Z"/>
+        <line x1="0" y1="270" x2="900" y2="270" stroke="rgba(150,180,210,0.25)" stroke-width="0.5" stroke-dasharray="5,5"/>
+        <line x1="450" y1="0" x2="450" y2="540" stroke="rgba(150,180,210,0.25)" stroke-width="0.5" stroke-dasharray="5,5"/>
+        <g id="markers"></g>
+      </svg>
+      <div class="mtt" id="mtt"></div>
+      <div class="map-legend">
+        <div class="leg-row"><div class="fid" style="background:#185FA5"></div>North America</div>
+        <div class="leg-row"><div class="fid" style="background:#1D9E75"></div>Europe</div>
+        <div class="leg-row"><div class="fid" style="background:#D85A30"></div>Asia-Pacific</div>
+        <div class="leg-row"><div class="fid" style="background:#BA7517"></div>Middle East</div>
+        <div class="leg-row"><div class="fid" style="background:#7F77DD"></div>South America</div>
+      </div>
+      <div class="map-hint"><i class="ti ti-click" aria-hidden="true"></i> Click marker — investment view</div>
+    </div>
+    <!-- Slides in from right -->
+    <div class="detail-panel" id="map-detail">
+      <div class="dp-header">
+        <div>
+          <div class="dp-title" id="dp-title">—</div>
+          <div class="dp-sub" id="dp-sub">—</div>
+        </div>
+        <button class="dp-close" onclick="closeMapDetail()" aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>
+      <div class="dp-body" id="dp-body"></div>
+    </div>
+  </div>
+
+  <!-- ASSETS TAB -->
+  <div id="tab-assets" class="content" style="display:none">
+    <div class="alist-wrap">
+      <div class="alist-col">
+        <div class="alist-hdr">
+          <input class="a-search" placeholder="Search…" oninput="searchA(this.value)">
+          <select class="a-sort" onchange="sortA(this.value)">
+            <option value="irr">IRR ↓</option>
+            <option value="score">Score ↓</option>
+            <option value="ev">EV/MW ↓</option>
+            <option value="mw">MW ↓</option>
+          </select>
+        </div>
+        <div id="alist-body"></div>
+      </div>
+      <div class="detail-full" id="asset-detail">
+        <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--t3);flex-direction:column;gap:8px">
+          <i class="ti ti-building-skyscraper" style="font-size:28px;opacity:.3" aria-hidden="true"></i>
+          <div style="font-size:12px">Select an asset</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE TAB -->
+  <div id="tab-compare" class="cmp-wrap" style="display:none">
+    <div style="font-size:15px;font-weight:500;color:var(--t1)">Multi-asset comparison</div>
+    <div style="font-size:12px;color:var(--t2);margin-top:3px">Select 2–5 assets. Green = best, red = worst per metric.</div>
+    <div class="cmp-grid" id="cmp-cards"></div>
+    <div id="cmp-table" style="margin-top:12px;background:var(--bg);border:0.5px solid var(--bdr);border-radius:var(--rl);overflow:hidden"></div>
+  </div>
+
+  <!-- SPV TAB -->
+  <div id="tab-spv" class="spv-wrap" style="display:none">
+    <div style="max-width:700px;margin:0 auto">
+      <div style="font-size:15px;font-weight:500;color:var(--t1)">SPV monitor</div>
+      <div style="font-size:12px;color:var(--t2);margin-top:3px;margin-bottom:14px">Off-balance-sheet debt entities — ranked by refinancing urgency</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+        <div class="sc" style="border-left:3px solid var(--red)"><div class="sv" style="color:var(--red-t)">3</div><div class="sl">Critical</div></div>
+        <div class="sc" style="border-left:3px solid var(--amber)"><div class="sv" style="color:var(--amber-t)">12</div><div class="sl">High risk</div></div>
+        <div class="sc"><div class="sv">128</div><div class="sl">Monitoring</div></div>
+      </div>
+      <div id="spv-cards"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ASSETS=[
+  {id:'ashburn',name:'Ashburn, Virginia',sub:'USA · Hyperscale cluster',region:'na',cx:155,cy:118,color:'#185FA5',big:true,
+   mw:840,occ:94,gpu:'H100, A100, GB200',op:'Equinix / QTS / DataBank',
+   elec_price:42,elec_avail:1200,elec_pipeline:400,pue:1.35,grid_risk:'Low',
+   irr:21,irr_lo:19,irr_hi:23,ebitda_mw:2.4,cash_yield:7.2,
+   ev_mw:14.8,ev_total:12432,capex_mw:5.9,rating:'A-',
+   capex:{land:8,power:28,build:48,network:16},
+   debt:4100,ltv:71,debt_rate:5.1,maturity:'2028',offtake:'AWS 60%, Azure 25%',
+   subsidies:'VA BPOL exemption, 10yr abatement',exit_cap:5.8,
+   score:81,sp:26,sc_conn:18,sc_reg:13,sc_cost:12,sc_dem:12,
+   spv:true,spvname:'Ashburn Hyperscale SPV III',spv_risk:'stable',status:'active'},
+  {id:'oregon',name:'Oregon, USA',sub:'USA · Cheap hydro',region:'na',cx:72,cy:112,color:'#185FA5',big:false,
+   mw:480,occ:96,gpu:'H100, TPU v5',op:'Amazon / Google',
+   elec_price:28,elec_avail:900,elec_pipeline:200,pue:1.30,grid_risk:'Very low',
+   irr:23,irr_lo:21,irr_hi:25,ebitda_mw:2.7,cash_yield:8.1,
+   ev_mw:16.2,ev_total:7776,capex_mw:5.5,rating:'AA-',
+   capex:{land:5,power:25,build:52,network:18},
+   debt:2800,ltv:61,debt_rate:4.8,maturity:'2029',offtake:'AWS 85%, Google 15%',
+   subsidies:'OR no sales tax, BPA hydro PPA',exit_cap:5.2,
+   score:87,sp:29,sc_conn:17,sc_reg:14,sc_cost:15,sc_dem:12,
+   spv:false,status:'active'},
+  {id:'stockholm',name:'Stockholm, Sweden',sub:'Europe · Green hydro',region:'eu',cx:450,cy:40,color:'#1D9E75',big:false,
+   mw:180,occ:89,gpu:'H100, A100',op:'Hydro66 / DigiPlex',
+   elec_price:28,elec_avail:500,elec_pipeline:300,pue:1.25,grid_risk:'Low',
+   irr:24,irr_lo:22,irr_hi:26,ebitda_mw:2.8,cash_yield:8.4,
+   ev_mw:17.1,ev_total:3078,capex_mw:5.1,rating:'A+',
+   capex:{land:4,power:22,build:55,network:19},
+   debt:900,ltv:51,debt_rate:4.3,maturity:'2030',offtake:'Meta 45%, Microsoft 30%',
+   subsidies:'SE hydro PPA €0.018/kWh, green cert',exit_cap:5.0,
+   score:85,sp:28,sc_conn:16,sc_reg:15,sc_cost:14,sc_dem:12,
+   spv:false,status:'active'},
+  {id:'frankfurt',name:'Frankfurt, Germany',sub:'Europe · Financial hub',region:'eu',cx:440,cy:70,color:'#1D9E75',big:true,
+   mw:420,occ:82,gpu:'H100, A100',op:'e-shelter / Interxion',
+   elec_price:110,elec_avail:600,elec_pipeline:80,pue:1.42,grid_risk:'Medium-high',
+   irr:13,irr_lo:11,irr_hi:15,ebitda_mw:1.5,cash_yield:4.8,
+   ev_mw:9.2,ev_total:3864,capex_mw:9.8,rating:'BB',
+   capex:{land:14,power:35,build:38,network:13},
+   debt:3200,ltv:74,debt_rate:4.2,maturity:'Sept 2026',offtake:'Deutsche Telekom 40%',
+   subsidies:'None — DE standard 15% corp',exit_cap:7.8,
+   score:54,sp:11,sc_conn:18,sc_reg:10,sc_cost:6,sc_dem:9,
+   spv:true,spvname:'Hyperscale EMEA Infra SPV I',spv_risk:'critical',status:'warning'},
+  {id:'london',name:'London, UK',sub:'Europe · Primary node',region:'eu',cx:382,cy:58,color:'#1D9E75',big:true,
+   mw:320,occ:88,gpu:'H100, L40S',op:'Ark Data / NTT / Equinix',
+   elec_price:85,elec_avail:450,elec_pipeline:100,pue:1.38,grid_risk:'Medium',
+   irr:16,irr_lo:14,irr_hi:18,ebitda_mw:1.9,cash_yield:5.7,
+   ev_mw:11.5,ev_total:3680,capex_mw:8.2,rating:'BBB+',
+   capex:{land:16,power:30,build:40,network:14},
+   debt:1800,ltv:58,debt_rate:4.9,maturity:'2028',offtake:'Various — no single >30%',
+   subsidies:'UK FZ 0% corp 5yr',exit_cap:6.5,
+   score:67,sp:17,sc_conn:19,sc_reg:13,sc_cost:8,sc_dem:10,
+   spv:false,status:'active'},
+  {id:'amsterdam',name:'Amsterdam, Netherlands',sub:'Europe · AMS-IX node',region:'eu',cx:420,cy:54,color:'#1D9E75',big:false,
+   mw:350,occ:85,gpu:'H100',op:'Equinix / Digital Realty',
+   elec_price:88,elec_avail:420,elec_pipeline:90,pue:1.40,grid_risk:'Medium',
+   irr:17,irr_lo:15,irr_hi:19,ebitda_mw:2.0,cash_yield:6.0,
+   ev_mw:12.2,ev_total:4270,capex_mw:8.5,rating:'BBB+',
+   capex:{land:12,power:31,build:43,network:14},
+   debt:2100,ltv:62,debt_rate:4.7,maturity:'2029',offtake:'Microsoft 35%, AWS 25%',
+   subsidies:'NL Innovation Box 9%',exit_cap:6.3,
+   score:65,sp:16,sc_conn:18,sc_reg:12,sc_cost:8,sc_dem:11,
+   spv:false,status:'active'},
+  {id:'singapore',name:'Singapore',sub:'APAC · Regional hub',region:'apac',cx:685,cy:208,color:'#D85A30',big:true,
+   mw:280,occ:91,gpu:'H100, H200',op:'ST Telemedia / Keppel',
+   elec_price:95,elec_avail:400,elec_pipeline:50,pue:1.50,grid_risk:'High — cap constrained',
+   irr:19,irr_lo:17,irr_hi:21,ebitda_mw:2.1,cash_yield:6.3,
+   ev_mw:12.8,ev_total:3584,capex_mw:9.1,rating:'A',
+   capex:{land:18,power:32,build:38,network:12},
+   debt:2400,ltv:71,debt_rate:4.6,maturity:'Jun 2027',offtake:'Google 50%, AWS 30%',
+   subsidies:'SG Pioneer 5% corp 10yr',exit_cap:6.5,
+   score:68,sp:14,sc_conn:19,sc_reg:13,sc_cost:9,sc_dem:13,
+   spv:true,spvname:'APAC GPU Infrastructure SPV',spv_risk:'high',status:'active'},
+  {id:'malaysia',name:'Johor Bahru, Malaysia',sub:'APAC · New build Q3 2026',region:'apac',cx:695,cy:198,color:'#D85A30',big:true,
+   mw:840,occ:0,gpu:'GB200 (planned)',op:'YTL + Microsoft JV',
+   elec_price:45,elec_avail:1500,elec_pipeline:2000,pue:1.35,grid_risk:'Low — dedicated line',
+   irr:26,irr_lo:23,irr_hi:29,ebitda_mw:3.1,cash_yield:0,
+   ev_mw:18.5,ev_total:15540,capex_mw:4.2,rating:'BB+',
+   capex:{land:6,power:26,build:54,network:14},
+   debt:2800,ltv:62,debt_rate:5.4,maturity:'2029',offtake:'Microsoft 100% (construction)',
+   subsidies:'MY 0% corp 10yr Iskandar zone',exit_cap:5.5,
+   score:79,sp:25,sc_conn:14,sc_reg:14,sc_cost:14,sc_dem:12,
+   spv:true,spvname:'Malaysia AI Hub SPV',spv_risk:'high',status:'construction'},
+  {id:'tokyo',name:'Tokyo, Japan',sub:'APAC · Premium market',region:'apac',cx:752,cy:116,color:'#D85A30',big:false,
+   mw:200,occ:93,gpu:'H100, H200',op:'NTT / Equinix / IIJ',
+   elec_price:158,elec_avail:300,elec_pipeline:60,pue:1.45,grid_risk:'Medium',
+   irr:15,irr_lo:13,irr_hi:17,ebitda_mw:2.0,cash_yield:5.2,
+   ev_mw:10.8,ev_total:2160,capex_mw:11.2,rating:'A',
+   capex:{land:22,power:28,build:38,network:12},
+   debt:1100,ltv:57,debt_rate:2.1,maturity:'2028',offtake:'SoftBank 40%, AWS 30%',
+   subsidies:'JP green DC incentive',exit_cap:6.8,
+   score:64,sp:13,sc_conn:18,sc_reg:12,sc_cost:8,sc_dem:13,
+   spv:false,status:'active'},
+  {id:'dubai',name:'Dubai, UAE',sub:'Middle East · Free zone',region:'mea',cx:555,cy:153,color:'#BA7517',big:false,
+   mw:120,occ:78,gpu:'H100, L40S',op:'Moro Hub / du',
+   elec_price:35,elec_avail:350,elec_pipeline:200,pue:1.55,grid_risk:'Low',
+   irr:22,irr_lo:19,irr_hi:25,ebitda_mw:2.6,cash_yield:7.8,
+   ev_mw:15.4,ev_total:1848,capex_mw:7.1,rating:'A-',
+   capex:{land:10,power:30,build:46,network:14},
+   debt:600,ltv:48,debt_rate:5.0,maturity:'2028',offtake:'Microsoft 35%, various',
+   subsidies:'UAE Free Zone 0% corp',exit_cap:6.0,
+   score:74,sp:22,sc_conn:16,sc_reg:14,sc_cost:12,sc_dem:10,
+   spv:false,status:'active'},
+  {id:'riyadh',name:'Riyadh, Saudi Arabia',sub:'Middle East · Vision 2030',region:'mea',cx:534,cy:160,color:'#BA7517',big:false,
+   mw:90,occ:72,gpu:'H100',op:'Saudi Aramco JV / STC',
+   elec_price:18,elec_avail:800,elec_pipeline:1200,pue:1.65,grid_risk:'Very low',
+   irr:25,irr_lo:22,irr_hi:28,ebitda_mw:2.9,cash_yield:8.7,
+   ev_mw:16.8,ev_total:1512,capex_mw:6.0,rating:'BBB',
+   capex:{land:5,power:28,build:50,network:17},
+   debt:350,ltv:42,debt_rate:4.9,maturity:'2029',offtake:'Saudi Aramco 60%',
+   subsidies:'SA Vision 2030 incentive',exit_cap:5.8,
+   score:72,sp:24,sc_conn:13,sc_reg:12,sc_cost:14,sc_dem:9,
+   spv:false,status:'active'},
+  {id:'dallas',name:'Dallas, Texas',sub:'USA · Growing hub',region:'na',cx:120,cy:147,color:'#185FA5',big:false,
+   mw:260,occ:87,gpu:'H100, A100',op:'CyrusOne / Flexential',
+   elec_price:48,elec_avail:700,elec_pipeline:300,pue:1.40,grid_risk:'Low',
+   irr:19,irr_lo:17,irr_hi:21,ebitda_mw:2.2,cash_yield:6.6,
+   ev_mw:13.1,ev_total:3406,capex_mw:6.1,rating:'BBB+',
+   capex:{land:7,power:27,build:50,network:16},
+   debt:1200,ltv:55,debt_rate:5.0,maturity:'2029',offtake:'AWS 40%, Microsoft 30%',
+   subsidies:'TX no state income tax',exit_cap:6.2,
+   score:76,sp:22,sc_conn:16,sc_reg:14,sc_cost:13,sc_dem:11,
+   spv:false,status:'active'},
+  {id:'saopaulo',name:'São Paulo, Brazil',sub:'South America · Primary market',region:'la',cx:208,cy:298,color:'#7F77DD',big:false,
+   mw:150,occ:81,gpu:'H100',op:'Ascenty / Equinix',
+   elec_price:95,elec_avail:250,elec_pipeline:80,pue:1.55,grid_risk:'Medium-high',
+   irr:14,irr_lo:12,irr_hi:16,ebitda_mw:1.7,cash_yield:5.1,
+   ev_mw:9.8,ev_total:1470,capex_mw:10.2,rating:'BB',
+   capex:{land:12,power:28,build:46,network:14},
+   debt:700,ltv:59,debt_rate:6.2,maturity:'2027',offtake:'Various — no major hyperscaler',
+   subsidies:'BR — minimal, high tax burden',exit_cap:7.5,
+   score:51,sp:12,sc_conn:13,sc_reg:9,sc_cost:8,sc_dem:9,
+   spv:false,status:'active'},
+];
+
+const SPV_DATA=[
+  {name:'Hyperscale EMEA Infra SPV I',sponsors:'Microsoft + Blackrock',sites:'Frankfurt, Dublin, Amsterdam',
+   debt:3200,ltv:74,dscr:1.41,maturity:'Sept 2026',rf:4.2,rfloat:6.8,risk:'critical',
+   alert:'Refinancing required within 90 days. Fixed 4.2% → floating 6.8%+. Est. $96–128M additional annual interest. LTV breach risk if asset values fall 5%.'},
+  {name:'APAC GPU Infrastructure SPV',sponsors:'SoftBank + GIC',sites:'Singapore, Tokyo, Seoul',
+   debt:2400,ltv:71,dscr:1.58,maturity:'Jun 2027',rf:4.6,rfloat:6.4,risk:'high',
+   alert:'LTV above 70% threshold. Singapore grid cap constrains expansion.'},
+  {name:'AI Compute Infrastructure Trust II',sponsors:'Google + KKR',sites:'Virginia, Texas, Ohio',
+   debt:5100,ltv:68,dscr:1.72,maturity:'Mar 2027',rf:4.4,rfloat:6.2,risk:'high',alert:''},
+  {name:'Malaysia AI Hub SPV',sponsors:'YTL + Microsoft',sites:'Johor Bahru',
+   debt:2800,ltv:62,dscr:0,maturity:'Q3 2026 (completion)',rf:5.4,rfloat:7.0,risk:'high',
+   alert:'Construction phase — no DSCR yet. Completion risk. Single offtake (Microsoft).'},
+  {name:'Nordic Green DC SPV',sponsors:'Equinix + EQT',sites:'Stockholm, Helsinki, Oslo',
+   debt:820,ltv:51,dscr:2.15,maturity:'Dec 2027',rf:4.3,rfloat:5.9,risk:'stable',alert:''},
+  {name:'Ashburn Hyperscale SPV III',sponsors:'Equinix + Brookfield',sites:'Northern Virginia',
+   debt:4100,ltv:61,dscr:2.38,maturity:'2028',rf:5.1,rfloat:6.6,risk:'stable',alert:''},
+];
+
+function irrC(v){return v>=22?'#1D9E75':v>=16?'#185FA5':'#BA7517'}
+function scoreC(v){return v>=75?'#1D9E75':v>=55?'#185FA5':'#E24B4A'}
+function riskBg(r){return r==='critical'?'#FCEBEB':r==='high'?'#FAEEDA':'#EAF3DE'}
+function riskT(r){return r==='critical'?'#A32D2D':r==='high'?'#854F0B':'#3B6D11'}
+function statusLbl(s){return s==='warning'?'SPV alert':s==='construction'?'Under construction':'Operational'}
+function statusC(s){return s==='warning'?'#A32D2D':s==='construction'?'#854F0B':'#3B6D11'}
+function statusBg(s){return s==='warning'?'#FCEBEB':s==='construction'?'#FAEEDA':'#EAF3DE'}
+
+// MAP
+function buildMarkers(){
+  const g=document.getElementById('markers');
+  g.innerHTML='';
+  ASSETS.forEach(a=>{
+    const r=a.big?6:4;
+    const el=document.createElementNS('http://www.w3.org/2000/svg','g');
+    el.setAttribute('class','dc-marker');
+    el.setAttribute('transform',`translate(${a.cx},${a.cy})`);
+    let inner=`<circle r="${r}" fill="${a.color}" opacity="0.9" stroke="white" stroke-width="1.5"/>`;
+    if(a.big) inner=`<circle r="${r+10}" fill="${a.color}" opacity="0.1"/>`+inner;
+    if(a.status==='warning') inner+=`<circle r="${r+14}" fill="none" stroke="${a.color}" stroke-width="1.2" opacity="0.4"/>`;
+    if(a.status==='construction') inner+=`<circle r="${r+12}" fill="none" stroke="${a.color}" stroke-width="1.5" stroke-dasharray="3,3" opacity="0.5"/>`;
+    el.innerHTML=inner;
+    el.addEventListener('mouseenter',e=>showTT(a,e));
+    el.addEventListener('mouseleave',hideTT);
+    el.addEventListener('click',()=>openMapDetail(a.id));
+    g.appendChild(el);
+  });
+}
+
+const mtt=document.getElementById('mtt');
+function showTT(a,e){
+  mtt.innerHTML=`<div class="tt-name">${a.name}</div>
+    <div class="tt-row"><span class="tt-k">IRR range</span><span class="tt-v" style="color:${irrC(a.irr)}">${a.irr_lo}–${a.irr_hi}%</span></div>
+    <div class="tt-row"><span class="tt-k">EV / MW</span><span class="tt-v">$${a.ev_mw}M</span></div>
+    <div class="tt-row"><span class="tt-k">Power cost</span><span class="tt-v">${a.elec_price<100?'$'+a.elec_price+'/MWh':'$'+a.elec_price+'/MWh ⚠'}</span></div>
+    <div class="tt-row"><span class="tt-k">Site score</span><span class="tt-v" style="color:${scoreC(a.score)}">${a.score}/100</span></div>
+    <div class="tt-row"><span class="tt-k">Status</span><span class="tt-v">${statusLbl(a.status)}</span></div>`;
+  mtt.classList.add('show');
+  posTT(e);
+}
+function hideTT(){mtt.classList.remove('show')}
+function posTT(e){
+  const r=document.getElementById('map-wrap').getBoundingClientRect();
+  let x=e.clientX-r.left+14,y=e.clientY-r.top-10;
+  if(x+200>r.width) x=e.clientX-r.left-210;
+  mtt.style.left=x+'px';mtt.style.top=y+'px';
+}
+document.getElementById('map-wrap').addEventListener('mousemove',e=>{if(mtt.classList.contains('show'))posTT(e)});
+
+function openMapDetail(id){
+  const a=ASSETS.find(x=>x.id===id);
+  document.getElementById('dp-title').textContent=a.name;
+  document.getElementById('dp-sub').textContent=a.sub+' · '+a.mw+' MW';
+  document.getElementById('dp-body').innerHTML=buildDetailHTML(a,true);
+  document.getElementById('map-detail').classList.add('open');
+  setupScenario(a);
+}
+function closeMapDetail(){document.getElementById('map-detail').classList.remove('open')}
+
+function buildDetailHTML(a,compact){
+  const irrW=Math.min(100,(a.irr/30)*100).toFixed(0);
+  const annEBITDA=a.ebitda_mw*a.mw;
+  const annDebt=(a.debt/1000)*(a.debt_rate/100);
+  const dscrBase=annDebt>0?(annEBITDA/annDebt).toFixed(2):'N/A';
+  return `
+  <span class="pill" style="background:${statusBg(a.status)};color:${statusC(a.status)};margin-bottom:10px;display:inline-flex">${statusLbl(a.status)}</span>
+
+  <div class="sec">
+    <div class="sec-h"><i class="ti ti-chart-pie-2" aria-hidden="true"></i> Valuation</div>
+    <div class="sec-b">
+      <div class="val-grid">
+        <div class="val-card" style="border:1.5px solid ${irrC(a.irr)}44">
+          <div class="val-v" style="color:${irrC(a.irr)}">${a.irr_lo}–${a.irr_hi}%</div>
+          <div class="val-l">IRR range</div><div class="val-d">Base ${a.irr}%</div>
+        </div>
+        <div class="val-card">
+          <div class="val-v">$${a.ev_mw}M</div>
+          <div class="val-l">EV / MW</div><div class="val-d">$${(a.ev_total/1000).toFixed(1)}B total</div>
+        </div>
+        <div class="val-card">
+          <div class="val-v">${a.cash_yield}%</div>
+          <div class="val-l">Cash yield</div><div class="val-d">$${a.ebitda_mw}M EBITDA/MW</div>
+        </div>
+        <div class="val-card" style="border:1.5px solid ${scoreC(a.score)}44">
+          <div class="val-v" style="color:${scoreC(a.score)}">${a.score}/100</div>
+          <div class="val-l">Site score</div><div class="val-d">Composite</div>
+        </div>
+      </div>
+      <div style="margin-top:6px">
+        <div class="irr-hd"><span style="color:var(--t2);font-size:11px">IRR band</span><span style="font-weight:500;color:${irrC(a.irr)};font-size:11px">${a.irr_lo}% — ${a.irr_hi}%</span></div>
+        <div class="irr-bg"><div class="irr-fill" style="width:${irrW}%;background:${irrC(a.irr)}"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><i class="ti ti-award" aria-hidden="true"></i> Site score breakdown</div>
+    <div class="sec-b">
+      <div class="score-wrap">
+        <div class="score-ring">
+          <svg width="60" height="60" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" fill="none" stroke="var(--color-border-tertiary,#eee)" stroke-width="5"/>
+            <circle cx="30" cy="30" r="24" fill="none" stroke="${scoreC(a.score)}" stroke-width="5" stroke-dasharray="${(a.score/100)*150.8} 150.8" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+          </svg>
+          <div class="score-num" style="color:${scoreC(a.score)}">${a.score}</div>
+        </div>
+        <div style="flex:1">
+          ${[['Power',a.sp,30],['Demand prox.',a.sc_dem,20],['Connectivity',a.sc_conn,20],['Regulation',a.sc_reg,15],['Cost base',a.sc_cost,15]].map(([l,v,m])=>`
+          <div class="sb-row"><div class="sb-lbl">${l}</div><div class="sb-bw"><div class="sb-bf" style="width:${(v/m)*100}%"></div></div><div class="sb-val">${v}/${m}</div></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><i class="ti ti-bolt" aria-hidden="true"></i> Energy fingerprint</div>
+    <div class="sec-b">
+      <div class="e-grid">
+        <div class="e-card"><div class="e-v">${a.elec_avail} MW</div><div class="e-l">Available now</div>
+          <div class="e-pill" style="background:${a.elec_avail>500?'#EAF3DE':'#FAEEDA'};color:${a.elec_avail>500?'#3B6D11':'#854F0B'}">${a.elec_avail>500?'Unconstrained':'Constrained'}</div></div>
+        <div class="e-card"><div class="e-v">$${a.elec_price}/MWh</div><div class="e-l">Power cost</div>
+          <div class="e-pill" style="background:${a.elec_price<50?'#EAF3DE':a.elec_price<95?'#FAEEDA':'#FCEBEB'};color:${a.elec_price<50?'#3B6D11':a.elec_price<95?'#854F0B':'#A32D2D'}">${a.elec_price<50?'Competitive':a.elec_price<95?'Mid-range':'Expensive'}</div></div>
+        <div class="e-card"><div class="e-v">PUE ${a.pue}</div><div class="e-l">Efficiency</div>
+          <div class="e-pill" style="background:${a.pue<1.35?'#EAF3DE':a.pue<1.5?'#FAEEDA':'#FCEBEB'};color:${a.pue<1.35?'#3B6D11':a.pue<1.5?'#854F0B':'#A32D2D'}">${a.pue<1.35?'Efficient':a.pue<1.5?'Average':'Inefficient'}</div></div>
+        <div class="e-card"><div class="e-v">${a.elec_pipeline} MW</div><div class="e-l">Pipeline</div>
+          <div class="e-pill" style="background:var(--blue-bg);color:var(--blue-t)">Permitted</div></div>
+      </div>
+      <div class="mrow" style="margin-top:8px"><span class="mk">Grid congestion risk</span><span class="mv">${a.grid_risk}</span></div>
+      <div class="mrow"><span class="mk">Annual energy cost</span><span class="mv">$${Math.round(a.mw*a.pue*8760*a.elec_price/1e6)}M</span></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><i class="ti ti-building-bank" aria-hidden="true"></i> Capital structure</div>
+    <div class="sec-b">
+      ${[['Land / site',a.capex.land,'#888780'],['Power infra',a.capex.power,'#185FA5'],['Build / civil',a.capex.build,'#1D9E75'],['Network',a.capex.network,'#D85A30']].map(([l,v,c])=>`
+      <div class="cx-row"><div class="cx-lbl">${l}</div><div class="cx-bw"><div class="cx-bf" style="width:${v}%;background:${c}"></div></div><div class="cx-val">${v}%</div></div>`).join('')}
+      <div class="mrow" style="margin-top:8px"><span class="mk">CAPEX / MW</span><span class="mv">$${a.capex_mw}M</span></div>
+      ${a.spv?`
+      <div class="spv-box" style="background:${a.spv_risk==='critical'?'#FCEBEB':a.spv_risk==='high'?'#FAEEDA':'var(--bg2)'};border-color:${a.spv_risk==='critical'?'#F7C1C1':a.spv_risk==='high'?'#FAC775':'var(--bdr)'}">
+        <div class="spv-name" style="color:${riskT(a.spv_risk)}"><i class="ti ti-building-bank" aria-hidden="true"></i> ${a.spvname}</div>
+        <div class="mrow"><span class="mk">Debt</span><span class="mv">$${(a.debt/1000).toFixed(1)}B</span></div>
+        <div class="mrow"><span class="mk">LTV</span><span class="mv" style="color:${a.ltv>70?'#A32D2D':a.ltv>60?'#854F0B':'#3B6D11'}">${a.ltv}%</span></div>
+        <div class="mrow"><span class="mk">Rate / maturity</span><span class="mv">${a.debt_rate}% · ${a.maturity}</span></div>
+        <div class="mrow"><span class="mk">DSCR (base)</span><span class="mv">${dscrBase}x</span></div>
+        ${a.spv_risk==='critical'?'<div style="font-size:10px;color:#A32D2D;margin-top:5px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Refinancing required &lt;90 days</div>':''}
+      </div>`:`<div class="mrow"><span class="mk">Structure</span><span class="mv">Direct financing</span></div>
+      <div class="mrow"><span class="mk">Debt / LTV</span><span class="mv">$${(a.debt/1000).toFixed(1)}B · ${a.ltv}%</span></div>`}
+      <div class="mrow"><span class="mk">Offtake</span><span class="mv" style="font-size:10px">${a.offtake}</span></div>
+      <div class="mrow"><span class="mk">Subsidies</span><span class="mv" style="font-size:10px">${a.subsidies}</span></div>
+      <div class="mrow"><span class="mk">Exit cap rate</span><span class="mv">${a.exit_cap}%</span></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Scenario stress engine</div>
+    <div class="sec-b">
+      <div id="scen-${a.id}">
+        <div class="sc-row"><div class="sc-lbl">Energy price shock</div><input type="range" class="sc-range" min="-30" max="60" value="0" step="5" oninput="runS('${a.id}')"><div class="sc-val" id="sep-${a.id}">0%</div></div>
+        <div class="sc-row"><div class="sc-lbl">Occupancy delay (mo)</div><input type="range" class="sc-range" min="0" max="24" value="0" step="3" oninput="runS('${a.id}')"><div class="sc-val" id="sod-${a.id}">0</div></div>
+        <div class="sc-row"><div class="sc-lbl">CAPEX inflation</div><input type="range" class="sc-range" min="0" max="40" value="0" step="5" oninput="runS('${a.id}')"><div class="sc-val" id="sci-${a.id}">0%</div></div>
+        <div class="sc-row"><div class="sc-lbl">Interest rate shift (bps)</div><input type="range" class="sc-range" min="-100" max="400" value="0" step="25" oninput="runS('${a.id}')"><div class="sc-val" id="sir-${a.id}">0</div></div>
+        <div class="sc-outs">
+          <div class="sc-out"><div class="sc-ov" id="sIRR-${a.id}" style="color:${irrC(a.irr)}">${a.irr}%</div><div class="sc-ol">Stressed IRR</div><div class="sc-od" id="sIRRd-${a.id}" style="color:var(--t3)">Base</div></div>
+          <div class="sc-out"><div class="sc-ov" id="sDSCR-${a.id}">—</div><div class="sc-ol">DSCR</div><div class="sc-od" id="sDSCRd-${a.id}" style="color:var(--t3)">—</div></div>
+          <div class="sc-out"><div class="sc-ov" id="sEV-${a.id}">$${a.ev_mw}M</div><div class="sc-ol">EV/MW</div><div class="sc-od" id="sEVd-${a.id}" style="color:var(--t3)">Base</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="cta" onclick="sendPrompt && sendPrompt('Full investment memo: ${a.name} — ${a.mw}MW, IRR ${a.irr}%, EV/MW $${a.ev_mw}M, ${a.spv?a.spvname+' SPV':'direct financing'}. Include debt sizing, exit, key risks, scenario analysis.')"><i class="ti ti-file-analytics" aria-hidden="true"></i> Generate full investment memo ↗</button>
+  `;
+}
+
+function setupScenario(a){runS(a.id)}
+
+function runS(id){
+  const a=ASSETS.find(x=>x.id===id);
+  const wrap=document.getElementById('scen-'+id);
+  if(!wrap) return;
+  const sl=wrap.querySelectorAll('input[type=range]');
+  const ep=+sl[0].value,od=+sl[1].value,ci=+sl[2].value,ir=+sl[3].value;
+  document.getElementById('sep-'+id).textContent=(ep>0?'+':'')+ep+'%';
+  document.getElementById('sod-'+id).textContent=od+'mo';
+  document.getElementById('sci-'+id).textContent=(ci>0?'+':'')+ci+'%';
+  document.getElementById('sir-'+id).textContent=(ir>0?'+':'')+ir;
+  const irrS=Math.max(2,a.irr-(ep/100)*6-od*0.25-(ci/100)*2-(ir/100)*0.15).toFixed(1);
+  const irrD=(irrS-a.irr).toFixed(1);
+  const annE=a.ebitda_mw*a.mw,annD=(a.debt/1000)*(a.debt_rate/100);
+  const eCost=(ep/100)*a.mw*a.pue*8760*a.elec_price/1e6;
+  const iCost=(ir/10000)*a.debt/1e3;
+  const dscrS=annD>0?Math.max(0.5,(annE-eCost-od*0.5*a.ebitda_mw)/(annD+iCost)).toFixed(2):'N/A';
+  const dscrBase=annD>0?(annE/annD).toFixed(2):'N/A';
+  const dscrD=annD>0?(dscrS-dscrBase).toFixed(2):'0';
+  const evS=Math.max(3,a.ev_mw*(1-(ci/100)*0.3-(ep/100)*0.2-(ir/10000)*2)).toFixed(1);
+  const evD=(evS-a.ev_mw).toFixed(1);
+  const iE=document.getElementById('sIRR-'+id);
+  if(iE){iE.textContent=irrS+'%';iE.style.color=irrC(Math.round(+irrS));}
+  const iEd=document.getElementById('sIRRd-'+id);
+  if(iEd){iEd.textContent=(irrD>0?'+':'')+irrD+'% vs base';iEd.style.color=+irrD<0?'#E24B4A':'#1D9E75';}
+  const dE=document.getElementById('sDSCR-'+id);
+  if(dE){dE.textContent=dscrS+'x';dE.style.color=+dscrS<1.2?'#E24B4A':+dscrS<1.5?'#BA7517':'#1D9E75';}
+  const dEd=document.getElementById('sDSCRd-'+id);
+  if(dEd){dEd.textContent=(+dscrD>0?'+':'')+dscrD;dEd.style.color=+dscrD<0?'#E24B4A':'#1D9E75';}
+  const eE=document.getElementById('sEV-'+id);
+  if(eE){eE.textContent='$'+evS+'M';}
+  const eEd=document.getElementById('sEVd-'+id);
+  if(eEd){eEd.textContent=(+evD>0?'+$':'$')+evD+'M';eEd.style.color=+evD<0?'#E24B4A':'#1D9E75';}
+}
+
+// IRR RANK
+function buildIRRRank(){
+  const el=document.getElementById('irr-rank');
+  const sorted=[...ASSETS].sort((a,b)=>b.irr-a.irr);
+  el.innerHTML=sorted.map(a=>`
+    <div style="display:flex;align-items:center;gap:6px;padding:4px 0;cursor:pointer;border-bottom:0.5px solid var(--bdr)" onclick="openMapDetail('${a.id}');goTab('map',document.querySelector('.tab'))">
+      <div class="fid" style="background:${a.color}"></div>
+      <span style="font-size:11px;color:var(--t1);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name.split(',')[0]}</span>
+      <span style="font-size:11px;font-weight:500;color:${irrC(a.irr)}">${a.irr}%</span>
+    </div>`).join('');
+}
+
+// ASSET LIST
+let aSearch='',aSort='irr',aSelected=null;
+function buildAList(){
+  let list=[...ASSETS];
+  if(aSearch) list=list.filter(a=>a.name.toLowerCase().includes(aSearch)||a.sub.toLowerCase().includes(aSearch));
+  list.sort((x,y)=>aSort==='irr'?y.irr-x.irr:aSort==='score'?y.score-x.score:aSort==='ev'?y.ev_mw-x.ev_mw:y.mw-x.mw);
+  document.getElementById('alist-body').innerHTML=list.map(a=>`
+    <div class="a-row${a.id===aSelected?' sel':''}" onclick="selectA('${a.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="a-name">${a.name}</div>
+        <span style="font-size:10px;font-weight:500;padding:2px 6px;border-radius:999px;background:${scoreC(a.score)}22;color:${scoreC(a.score)};flex-shrink:0">${a.score}</span>
+      </div>
+      <div class="a-sub">${a.sub}</div>
+      <div class="a-mets">
+        <span>IRR <strong style="color:${irrC(a.irr)}">${a.irr}%</strong></span>
+        <span>EV/MW <strong>$${a.ev_mw}M</strong></span>
+        <span>Yield <strong>${a.cash_yield}%</strong></span>
+      </div>
+      <div style="display:flex;gap:4px;margin-top:3px">
+        ${a.spv?`<span style="font-size:10px;padding:1px 5px;border-radius:3px;background:var(--blue-bg);color:var(--blue-t);font-weight:500">SPV</span>`:''}
+        ${a.status==='warning'?`<span style="font-size:10px;padding:1px 5px;border-radius:3px;background:var(--red-bg);color:var(--red-t);font-weight:500">⚠ Refi risk</span>`:''}
+        ${a.status==='construction'?`<span style="font-size:10px;padding:1px 5px;border-radius:3px;background:var(--amber-bg);color:var(--amber-t);font-weight:500">Building</span>`:''}
+      </div>
+    </div>`).join('');
+}
+function selectA(id){
+  aSelected=id;
+  buildAList();
+  const a=ASSETS.find(x=>x.id===id);
+  const el=document.getElementById('asset-detail');
+  el.innerHTML=`
+    <div class="d-hdr">
+      <div><div style="font-size:14px;font-weight:500;color:var(--t1)">${a.name}</div>
+      <div style="font-size:11px;color:var(--t2);margin-top:2px">${a.sub} · ${a.mw} MW · ${a.rating}</div></div>
+    </div>
+    <div class="d-body">${buildDetailHTML(a,false)}</div>`;
+  setupScenario(a);
+}
+function searchA(v){aSearch=v.toLowerCase();buildAList()}
+function sortA(v){aSort=v;buildAList()}
+
+// COMPARE
+let cmpSet=new Set();
+function buildCompare(){
+  document.getElementById('cmp-cards').innerHTML=ASSETS.map(a=>`
+    <div class="cmp-card${cmpSet.has(a.id)?' sel':''}" onclick="toggleCmp('${a.id}')">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <div style="font-size:12px;font-weight:500;color:var(--t1)">${a.name.split(',')[0]}</div>
+        <span style="font-size:10px;font-weight:500;color:${scoreC(a.score)}">${a.score}</span>
+      </div>
+      <div style="font-size:11px;color:var(--t2);margin-bottom:6px">${a.sub}</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:11px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--t2)">IRR</span><span style="font-weight:500;color:${irrC(a.irr)}">${a.irr}%</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--t2)">EV/MW</span><span style="font-weight:500">$${a.ev_mw}M</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--t2)">Power</span><span style="font-weight:500">$${a.elec_price}/MWh</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--t2)">LTV</span><span style="font-weight:500">${a.ltv}%</span></div>
+      </div>
+      <div style="height:3px;border-radius:999px;background:${scoreC(a.score)};width:${a.score}%;margin-top:8px"></div>
+    </div>`).join('');
+  buildCmpTable();
+}
+function toggleCmp(id){
+  if(cmpSet.has(id))cmpSet.delete(id);
+  else if(cmpSet.size<5)cmpSet.add(id);
+  buildCompare();
+}
+function buildCmpTable(){
+  const sel=ASSETS.filter(a=>cmpSet.has(a.id));
+  const el=document.getElementById('cmp-table');
+  if(sel.length<2){el.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--t3)">Select 2–5 assets above to compare</div>';return;}
+  const metrics=[['IRR (%)',a=>a.irr,false],['EV / MW ($M)',a=>a.ev_mw,false],['Cash yield (%)',a=>a.cash_yield,false],['Site score',a=>a.score,false],['Power ($/MWh)',a=>a.elec_price,true],['CAPEX / MW ($M)',a=>a.capex_mw,true],['PUE',a=>a.pue,true],['LTV (%)',a=>a.ltv,true],['Occupancy (%)',a=>a.occ,false],['Capacity (MW)',a=>a.mw,false]];
+  el.innerHTML=`<table class="cmp-table" style="width:100%"><thead><tr><th>Metric</th>${sel.map(a=>`<th>${a.name.split(',')[0]}</th>`).join('')}</tr></thead><tbody>${
+    metrics.map(([l,fn,lb])=>{
+      const vals=sel.map(fn);
+      const best=lb?Math.min(...vals):Math.max(...vals);
+      const worst=lb?Math.max(...vals):Math.min(...vals);
+      return `<tr><td style="color:var(--t2)">${l}</td>${sel.map(a=>{const v=fn(a);return `<td class="${v===best?'best':v===worst&&vals.length>2?'worst':''}">${v}</td>`}).join('')}</tr>`;
+    }).join('')
+  }</tbody></table>`;
+}
+
+// SPV
+function buildSPV(){
+  document.getElementById('spv-cards').innerHTML=SPV_DATA.map(s=>`
+    <div style="background:var(--bg);border:0.5px solid ${s.risk==='critical'?'#F7C1C1':s.risk==='high'?'#FAC775':'var(--bdr)'};border-radius:var(--rl);padding:12px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div><div style="font-size:13px;font-weight:500;color:var(--t1)">${s.name}</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:2px">${s.sponsors} · ${s.sites}</div></div>
+        <span style="font-size:10px;padding:3px 8px;border-radius:999px;background:${riskBg(s.risk)};color:${riskT(s.risk)};font-weight:600;flex-shrink:0;margin-left:8px">${s.risk.toUpperCase()}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">
+        <div class="sc"><div class="sv">$${(s.debt/1000).toFixed(1)}B</div><div class="sl">Debt</div></div>
+        <div class="sc"><div class="sv" style="color:${s.ltv>70?'#A32D2D':s.ltv>60?'#854F0B':'#3B6D11'}">${s.ltv}%</div><div class="sl">LTV</div></div>
+        <div class="sc"><div class="sv">${s.dscr>0?s.dscr+'x':'N/A'}</div><div class="sl">DSCR</div></div>
+        <div class="sc"><div class="sv">${s.maturity}</div><div class="sl">Maturity</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--t2);margin-bottom:6px">Fixed ${s.rf}% → Float ${s.rfloat}%+ on refinancing</div>
+      ${s.alert?`<div style="background:${riskBg(s.risk)};color:${riskT(s.risk)};border-radius:var(--r);padding:7px 9px;font-size:11px;display:flex;gap:6px"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>${s.alert}</span></div>`:''}
+    </div>`).join('');
+}
+
+// TABS
+function goTab(tab,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  document.getElementById('tab-map').style.display=tab==='map'?'flex':'none';
+  document.getElementById('tab-assets').style.display=tab==='assets'?'flex':'none';
+  document.getElementById('tab-compare').style.display=tab==='compare'?'block':'none';
+  document.getElementById('tab-spv').style.display=tab==='spv'?'block':'none';
+  if(tab==='compare') buildCompare();
+  if(tab==='spv') buildSPV();
+  if(tab==='assets') buildAList();
+}
+function filterR(r,el){
+  document.querySelectorAll('.fi').forEach(f=>f.classList.remove('on'));
+  el.classList.add('on');
+}
+function toggleTheme(){
+  const d=document.body.getAttribute('data-theme')==='dark';
+  document.body.setAttribute('data-theme',d?'':'dark');
+  document.getElementById('theme-icon').className=d?'ti ti-moon-stars':'ti ti-sun';
+}
+
+buildMarkers();
+buildIRRRank();
+</script>
+</body>
+</html>
